@@ -122,7 +122,9 @@ defaults write org.p0deje.Maccy clipboardCheckInterval 0.1 # 100 ms
 ### Why doesn't it paste when I select an item in history?
 
 1. Make sure you have "Paste automatically" enabled in Preferences.
-2. Make sure "Maccy" is added to System Settings -> Privacy & Security -> Accessibility.
+2. Select an item to request Accessibility access, then enable "Maccy" in System Settings -> Privacy & Security -> Accessibility.
+   If Maccy is not listed, use the + button to add the Maccy app. The item is still copied when access is missing;
+   after enabling access, return to the application where you want to paste and select the item again in Maccy.
 
 ### When assigning a hotkey to open Maccy, it says that this hotkey is already used in some system setting.
 

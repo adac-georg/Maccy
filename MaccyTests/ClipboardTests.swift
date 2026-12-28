@@ -1,6 +1,8 @@
 import AppKit
+@preconcurrency import ApplicationServices
 import Testing
 import Defaults
+import Sauce
 @testable import Maccy
 
 extension SharedStateTests {
@@ -197,6 +199,53 @@ extension SharedStateTests {
       clipboard.copyInMaccy("foo")
       #expect(pasteboard.string(forType: .string) == "foo")
       #expect(pasteboard.string(forType: .source) == NSPasteboard.PasteboardType.fromMaccy.rawValue)
+    }
+
+    @Test("Accessibility check requests the system prompt")
+    func accessibilityCheckRequestsPrompt() {
+      var requestedPrompt = false
+      let trusted = Accessibility.check { options in
+        let values = options as? [String: Bool]
+        requestedPrompt = values?[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String] == true
+        return false
+      }
+
+      #expect(requestedPrompt)
+      #expect(!trusted)
+      #expect(Accessibility.check { _ in true })
+    }
+
+    @Test("Paste requires Accessibility permission")
+    func pasteRequiresAccessibilityPermission() {
+      var trusted = false
+      var checks = 0
+      var events: [CGEvent] = []
+      let clipboard = Clipboard(
+        isAccessibilityTrusted: {
+          checks += 1
+          return trusted
+        },
+        postEvent: { events.append($0) }
+      )
+
+      clipboard.copyInMaccy("selected item")
+      clipboard.paste()
+      #expect(checks == 1)
+      #expect(events.isEmpty)
+      #expect(pasteboard.string(forType: .string) == "selected item")
+
+      trusted = true
+      clipboard.paste()
+      #expect(checks == 2)
+      #expect(events.map(\.type) == [.keyDown, .keyUp])
+      let flags = CGEventFlags(rawValue: UInt64(KeyChord.pasteKeyModifiers.rawValue) | 0x000008)
+      var keyCode = Sauce.shared.keyCode(for: KeyChord.pasteKey)
+      if KeyboardLayout.current.commandSwitchesToQWERTY && flags.contains(.maskCommand) {
+        keyCode = KeyChord.pasteKey.QWERTYKeyCode
+      }
+      #expect(events.allSatisfy { $0.flags == flags })
+      #expect(events.allSatisfy { $0.getIntegerValueField(.keyboardEventKeycode) == Int64(keyCode) })
+      #expect(pasteboard.string(forType: .string) == "selected item")
     }
 
     @Test("Copy without formatting")

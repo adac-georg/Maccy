@@ -1,5 +1,6 @@
 import AppKit
 import Defaults
+import Logging
 import Sauce
 
 class Clipboard {
@@ -7,6 +8,9 @@ class Clipboard {
 
   typealias OnNewCopyHook = (HistoryItem) -> Void
 
+  private let logger = Logger(label: "org.p0deje.Maccy")
+  private let isAccessibilityTrusted: () -> Bool
+  private let postEvent: (CGEvent) -> Void
   private var onNewCopyHooks: [OnNewCopyHook] = []
   var changeCount: Int
 
@@ -39,7 +43,12 @@ class Clipboard {
 
   private var sourceApp: NSRunningApplication? { NSWorkspace.shared.frontmostApplication }
 
-  init() {
+  init(
+    isAccessibilityTrusted: @escaping () -> Bool = { Accessibility.check() },
+    postEvent: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }
+  ) {
+    self.isAccessibilityTrusted = isAccessibilityTrusted
+    self.postEvent = postEvent
     changeCount = pasteboard.changeCount
   }
 
@@ -121,7 +130,10 @@ class Clipboard {
 
   // Based on https://github.com/Clipy/Clipy/blob/develop/Clipy/Sources/Services/PasteService.swift.
   func paste() {
-    Accessibility.check()
+    guard isAccessibilityTrusted() else {
+      logger.warning("Cannot paste without Accessibility permission")
+      return
+    }
 
     // Add flag that left/right modifier key has been pressed.
     // See https://github.com/TermiT/Flycut/pull/18 for details.
@@ -140,12 +152,15 @@ class Clipboard {
     source?.setLocalEventsFilterDuringSuppressionState([.permitLocalMouseEvents, .permitSystemDefinedEvents],
                                                        state: .eventSuppressionStateSuppressionInterval)
 
-    let keyVDown = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: true)
-    let keyVUp = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: false)
-    keyVDown?.flags = cmdFlag
-    keyVUp?.flags = cmdFlag
-    keyVDown?.post(tap: .cgSessionEventTap)
-    keyVUp?.post(tap: .cgSessionEventTap)
+    guard let keyVDown = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: true),
+          let keyVUp = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: false) else {
+      logger.error("Failed to create paste keyboard events")
+      return
+    }
+    keyVDown.flags = cmdFlag
+    keyVUp.flags = cmdFlag
+    postEvent(keyVDown)
+    postEvent(keyVUp)
   }
 
   func clear() {
