@@ -219,24 +219,28 @@ extension SharedStateTests {
     func pasteRequiresAccessibilityPermission() {
       var trusted = false
       var checks = 0
+      var instructionsShown = 0
       var events: [CGEvent] = []
       let clipboard = Clipboard(
         isAccessibilityTrusted: {
           checks += 1
           return trusted
         },
+        showAccessibilityInstructions: { instructionsShown += 1 },
         postEvent: { events.append($0) }
       )
 
       clipboard.copyInMaccy("selected item")
       clipboard.paste()
       #expect(checks == 1)
+      #expect(instructionsShown == 1)
       #expect(events.isEmpty)
       #expect(pasteboard.string(forType: .string) == "selected item")
 
       trusted = true
       clipboard.paste()
       #expect(checks == 2)
+      #expect(instructionsShown == 1)
       #expect(events.map(\.type) == [.keyDown, .keyUp])
       let flags = CGEventFlags(rawValue: UInt64(KeyChord.pasteKeyModifiers.rawValue) | 0x000008)
       var keyCode = Sauce.shared.keyCode(for: KeyChord.pasteKey)

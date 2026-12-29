@@ -10,6 +10,7 @@ class Clipboard {
 
   private let logger = Logger(label: "org.p0deje.Maccy")
   private let isAccessibilityTrusted: () -> Bool
+  private let showAccessibilityInstructions: () -> Void
   private let postEvent: (CGEvent) -> Void
   private var onNewCopyHooks: [OnNewCopyHook] = []
   var changeCount: Int
@@ -45,9 +46,11 @@ class Clipboard {
 
   init(
     isAccessibilityTrusted: @escaping () -> Bool = { Accessibility.check() },
+    showAccessibilityInstructions: @escaping () -> Void = { Accessibility.showInstructions() },
     postEvent: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }
   ) {
     self.isAccessibilityTrusted = isAccessibilityTrusted
+    self.showAccessibilityInstructions = showAccessibilityInstructions
     self.postEvent = postEvent
     changeCount = pasteboard.changeCount
   }
@@ -132,6 +135,7 @@ class Clipboard {
   func paste() {
     guard isAccessibilityTrusted() else {
       logger.warning("Cannot paste without Accessibility permission")
+      showAccessibilityInstructions()
       return
     }
 

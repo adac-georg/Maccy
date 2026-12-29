@@ -12,6 +12,10 @@
 "clear_alert_comment" = "You can't undo this action.";
 "clear_alert_cancel" = "Cancel";
 "clear_alert_confirm" = "Clear";
+"accessibility_permission_title" = "Accessibility access is required";
+"accessibility_permission_message" = "The item was copied but could not be pasted. Enable Maccy in System Settings → Privacy & Security → Accessibility. If Maccy is not listed, click + and select the Maccy app. Then return to your application and select the item again.";
+"accessibility_permission_open_settings" = "Open System Settings";
+"accessibility_permission_not_now" = "Not Now";
 "status_item_accessibility_label" = "Maccy — clipboard history";
 "status_item_disabled_accessibility_suffix" = "paused";
 "search_clear_accessibility_label" = "Clear search";
